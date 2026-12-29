@@ -20499,6 +20499,12 @@ export const makeClaudeAdapter = Effect.fn("makeClaudeAdapter")(function* (
               const sourcePath = yield* locateClaudeTranscript(sourceNativeThreadId, {
                 skipEmpty: true,
               }).pipe(Effect.orElseSucceed(() => undefined));
+              if (sourcePath !== undefined) {
+                const info = yield* fileSystem.stat(sourcePath).pipe(Effect.option);
+                if (Option.isSome(info) && info.value.size > CLAUDE_FORK_MAX_TRANSCRIPT_BYTES) {
+                  return yield* Effect.fail("the session is too large to fork at 2 GiB or more");
+                }
+              }
               const upToMessageId =
                 recordedCursor === undefined
                   ? undefined
